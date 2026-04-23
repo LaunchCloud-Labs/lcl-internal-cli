@@ -1,0 +1,5 @@
+data/tenants/*.sqlite
+data/tenants/*/paystubs/*.pdf
+*.tar.gz
+*.log
+mcp_analysis/
