@@ -1,58 +1,51 @@
 module LclPayroll
   class UI
-    CYAN = "\e[36m"
-    GREEN = "\e[32m"
-    RED = "\e[31m"
-    BLUE = "\e[34m"
-    BOLD = "\e[1m"
-    RESET = "\e[0m"
+    CYAN   = "\e[36m"
+    GREEN  = "\e[32m"
+    RED    = "\e[31m"
+    BLUE   = "\e[34m"
+    MUTED  = "\e[90m"
+    BOLD   = "\e[1m"
+    RESET  = "\e[0m"
 
     def self.header(text)
-      puts "#{BLUE}#{BOLD}#{'='*60}#{RESET}"
-      puts "  #{CYAN}#{BOLD}#{text.upcase}#{RESET}"
-      puts "#{BLUE}#{BOLD}#{'='*60}#{RESET}"
+      puts "\n#{BOLD}#{BLUE}" + "━" * 60 + "#{RESET}"
+      puts "  #{BOLD}#{CYAN}#{text.upcase}#{RESET}"
+      puts "#{BOLD}#{BLUE}" + "━" * 60 + "#{RESET}"
     end
 
-    def self.table_row(label, value)
-      printf "  #{BOLD}%-25s#{RESET} : %s\n", label, value
-    end
-
-    def self.success(text)
-      puts "  #{GREEN}✓ #{text}#{RESET}"
-    end
-
-    def self.error(text)
-      puts "  #{RED}✗ #{text}#{RESET}"
+    def self.success(msg) ; puts "  #{GREEN}✓#{RESET} #{msg}" ; end
+    def self.error(msg)   ; puts "  #{RED}✘#{RESET} #{msg}" ; end
+    def self.info(msg)    ; puts "  #{BLUE}›#{RESET} #{msg}" ; end
+    
+    def self.splash
+      puts "#{GREEN}#{BOLD}"
+      puts "  ____                             _ _"
+      puts " |  _ \\ __ _ _   _ _ __ ___  | | |"
+      puts " | |_) / _' | | | | '__/ _ \\ | | |"
+      puts " |  __/ (_| | |_| | | | (_) || | |"
+      puts " |_|   \\__,_|\\__, |_|  \\___/ |_|_|"
+      puts "             |___/                "
+      puts "#{RESET}"
+      puts "        #{BLUE}LaunchCore Payroll Module v1.0#{RESET}"
+      puts "        #{MUTED}Sovereign Disbursement Engine#{RESET}"
+      puts "  " + "#{BLUE}━" * 60 + "#{RESET}"
     end
 
     def self.display_help
-      self.header("LaunchCore Internal CLI - System Reference")
-      puts "  #{BOLD}GLOBAL PROTOCOLS:#{RESET}"
-      puts "  - Multi-Tenancy: Every tenant has a dedicated SQLite file in data/tenants/[TENANT].sqlite"
-      puts "  - JSON Output: Append --json to any command for machine-readable results."
-      puts "  - Role Enforcement: MASTER > ADMIN > EMPLOYEE."
-      puts ""
-      puts "  #{BOLD}MANAGEMENT MODULES (/):#{RESET}"
+      self.header("Payroll System Reference")
+      puts "  #{BOLD}COMMANDS:#{RESET}"
       puts "  /payroll [TENANT] [email|--all] [remittance] [rate]"
-      puts "    Calculates and commits payroll. Generates PDF. Dispatches Email."
+      puts "    Executes a payroll cycle. Pulls hours from TimeClock spoke."
       puts ""
       puts "  /status [TENANT]"
-      puts "    Returns high-level business health, employee counts, and last run dates."
+      puts "    Shows total employees and last run date."
       puts ""
-      puts "  /add-employee [TENANT] [ADMIN_EMAIL] [NEW_EMAIL] [NAME] [ROLE]"
-      puts "    Provisions a new account. ADMIN role required for execution."
+      puts "  /sync-employees [TENANT] [JSON_PAYLOAD]"
+      puts "    Migrates employee data from the Hub."
       puts ""
-      puts "  /settings [TENANT] [KEY] [VALUE]"
-      puts "    Configures company rules (e.g., company_name, payroll_email)."
-      puts ""
-      puts "  /config [TENANT]"
-      puts "    Initializes or repairs the database schema for a new company."
-      puts ""
-      puts "  #{BOLD}ROLE PERMISSIONS:#{RESET}"
-      puts "  - MASTER  : Full system control. Can provision ADMINS and edit any setting."
-      puts "  - ADMIN   : Can run payroll and add new EMPLOYEES."
-      puts "  - EMPLOYEE: Read-only access to their own data (coming soon)."
-      puts "#{BLUE}#{BOLD}#{'='*60}#{RESET}"
+      puts "  /exit"
+      puts "    Returns to the main Hub."
     end
   end
 end
