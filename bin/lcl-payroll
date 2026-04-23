@@ -6,6 +6,7 @@ require 'jwt'
 # 1. Parse Token
 auth_token = ARGV.find { |a| a.start_with?('--auth-token=') }&.split('=', 2)&.last
 if auth_token
+  LclPayroll.raw_token = auth_token
   begin
     pub_key = OpenSSL::PKey::RSA.new(File.read("/home/gary/.lcl_keys/public.pem"))
     LclPayroll.auth_claims = JWT.decode(auth_token, pub_key, true, { algorithm: 'RS256' })[0]

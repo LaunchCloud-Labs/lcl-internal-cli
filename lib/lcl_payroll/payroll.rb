@@ -65,6 +65,8 @@ module LclPayroll
         body = "Hi #{name},\n\nPlease find your paystub attached.\n\nBest,\n#{company_name} Payroll"
         LclPayroll::Mailer.dispatch(email, "Paystub - #{Time.now.strftime('%Y-%m-%d')}", body, stub_path, company_name)
         
+        LclPayroll.audit_log('payroll_disbursed', 'spoke_lcl-payroll', { employee: email, amount: bonus_php })
+        
         LclPayroll::UI.success(sprintf("[%-15s] Processed. Bonus: %7.2f PHP", name, bonus_php))
       rescue => e
         LclPayroll::UI.error("Failed [#{name}]: #{e.message}")
@@ -73,15 +75,26 @@ module LclPayroll
 
     def self.fetch_legacy_hours(email)
       return 0.0 if email.nil?
-      username = email.split('@').first
-      legacy_db_path = File.expand_path("~/payroll_analysis/lcl_chronos.db")
-      return 0.0 unless File.exist?(legacy_db_path)
-      legacy_db = SQLite3::Database.new(legacy_db_path)
-      user_id = legacy_db.get_first_value("SELECT id FROM users WHERE username = ?", [username])
-      return 0.0 unless user_id
-      total_seconds = legacy_db.get_first_value("SELECT SUM(end_time - start_time) FROM logs WHERE user_id = ? AND end_time > 0", [user_id])
-      return 0.0 unless total_seconds
-      (total_seconds.to_f / 3600.0).round(2)
+      
+      # Bridging Payroll to TimeClock via Spoke interaction
+      token_arg = LclPayroll.raw_token ? "--auth-token=#{LclPayroll.raw_token}" : ""
+      cmd = "lcl-timeclock /sync LCL #{email} #{token_arg}"
+      output = `#{cmd}`.strip
+      
+      begin
+        data = JSON.parse(output)
+        return 0.0 unless data['status'] == 'ok'
+        
+        # Calculate total duration from closed shifts
+        total = 0.0
+        data['shifts'].each do |shift|
+          total += shift['duration'].to_f
+        end
+        return total.round(2)
+      rescue => e
+        LclPayroll::UI.error("TimeClock Sync Failed for #{email}: #{e.message}")
+        return 0.0
+      end
     end
   end
 end

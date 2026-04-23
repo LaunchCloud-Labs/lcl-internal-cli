@@ -6,6 +6,7 @@ module LclPayroll
 
     def self.run
       UI.splash
+      UI.display_help
       comp = proc { |s| COMMANDS.grep(/^#{Regexp.escape(s)}/) }
       Readline.completion_append_character = " "
       Readline.completion_proc = comp
