@@ -1,6 +1,6 @@
 require_relative 'generators/paystub'
 
-module LclInternal
+module LclPayroll
   class Payroll
     def self.run(args)
       company_id = args.shift || 'LCL'
@@ -8,20 +8,20 @@ module LclInternal
       remittance = (args.shift || 0).to_f
       exchange_rate = (args.shift || 1.0).to_f
 
-      db = LclInternal::DB.connect(company_id)
+      db = LclPayroll::DB.connect(company_id)
       
       if command_arg == '--all'
         process_all(db, company_id, remittance, exchange_rate)
       elsif command_arg
         process_single(db, company_id, command_arg, remittance, exchange_rate)
       else
-        LclInternal::UI.error("Usage: lcl-internal /payroll [COMPANY] [email|--all] [remittance] [rate]")
+        LclPayroll::UI.error("Usage: lcl-internal /payroll [COMPANY] [email|--all] [remittance] [rate]")
       end
     end
 
     def self.process_all(db, company_id, total_remittance, rate)
       employees = db.execute("SELECT email FROM employees")
-      LclInternal::UI.header("BATCH PAYROLL: #{employees.size} EMPLOYEES")
+      LclPayroll::UI.header("BATCH PAYROLL: #{employees.size} EMPLOYEES")
       employees.each do |row|
         process_single(db, company_id, row['email'], total_remittance, rate)
       end
@@ -30,7 +30,7 @@ module LclInternal
     def self.process_single(db, company_id, email, remittance, rate)
       employee = db.get_first_row("SELECT * FROM employees WHERE email = ?", [email])
       unless employee
-        LclInternal::UI.error("Employee not found: #{email}")
+        LclPayroll::UI.error("Employee not found: #{email}")
         return
       end
 
@@ -40,7 +40,7 @@ module LclInternal
       m_hours = (employee['min_hours'] || 2.0).to_f
       role = employee['role'] || "EMPLOYEE"
       
-      company_name = LclInternal::Settings.get(db, 'company_name', 'LaunchCloud Labs')
+      company_name = LclPayroll::Settings.get(db, 'company_name', 'LaunchCloud Labs')
       
       worked_hours = fetch_legacy_hours(email)
       
@@ -57,17 +57,17 @@ module LclInternal
       stub_path = File.join(stub_dir, stub_filename)
 
       begin
-        LclInternal::Generators::Paystub.generate(company_name, name, worked_hours, remittance, bonus_php.round(2), stub_path)
+        LclPayroll::Generators::Paystub.generate(company_name, name, worked_hours, remittance, bonus_php.round(2), stub_path)
         db.execute("INSERT INTO payroll_runs (employee_id, run_date, amount, hours, bonus, paystub_path) VALUES (?, ?, ?, ?, ?, ?)",
                    [employee['id'], Time.now.to_s, remittance, worked_hours, bonus_php, stub_path])
         
         # Email Dispatch (With Rescue)
         body = "Hi #{name},\n\nPlease find your paystub attached.\n\nBest,\n#{company_name} Payroll"
-        LclInternal::Mailer.dispatch(email, "Paystub - #{Time.now.strftime('%Y-%m-%d')}", body, stub_path, company_name)
+        LclPayroll::Mailer.dispatch(email, "Paystub - #{Time.now.strftime('%Y-%m-%d')}", body, stub_path, company_name)
         
-        LclInternal::UI.success(sprintf("[%-15s] Processed. Bonus: %7.2f PHP", name, bonus_php))
+        LclPayroll::UI.success(sprintf("[%-15s] Processed. Bonus: %7.2f PHP", name, bonus_php))
       rescue => e
-        LclInternal::UI.error("Failed [#{name}]: #{e.message}")
+        LclPayroll::UI.error("Failed [#{name}]: #{e.message}")
       end
     end
 

@@ -1,4 +1,4 @@
-module LclInternal
+module LclPayroll
   class UI
     CYAN = "\e[36m"
     GREEN = "\e[32m"

@@ -3,7 +3,7 @@ require 'sqlite3'
 require 'json'
 require 'mail'
 
-module LclInternal
+module LclPayroll
   LIB_DIR = File.expand_path('lcl_internal', __dir__)
   
   autoload :Config,   File.join(LIB_DIR, 'config')
@@ -16,8 +16,8 @@ module LclInternal
   autoload :Auth,     File.join(LIB_DIR, 'auth')
   autoload :Onboarding, File.join(LIB_DIR, 'onboarding')
 
-  # Global Context to store DB connection and JSON mode flag
+  # Global Context to store DB connection, JSON mode flag, and verified claims
   class << self
-    attr_accessor :db, :json_mode
+    attr_accessor :db, :json_mode, :auth_claims
   end
 end

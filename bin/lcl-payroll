@@ -1,0 +1,65 @@
+#!/usr/bin/env ruby
+require_relative '../lib/lcl_internal'
+
+# 1. Parse Global Flags
+LclPayroll.json_mode = true if ARGV.delete('--json')
+
+auth_token = nil
+ARGV.delete_if do |arg|
+  if arg.start_with?('--auth-token=')
+    auth_token = arg.split('=', 2).last
+    true
+  else
+    false
+  end
+end
+
+# 2. Command Dispatch
+raw_cmd = ARGV.shift || "/help"
+command = raw_cmd.start_with?("/") ? raw_cmd : "/#{raw_cmd}"
+
+# 3. Cross-Server Auth Enforcement
+if ['/payroll', '/add-employee'].include?(command)
+  begin
+    unless auth_token
+      LclPayroll::UI.error "This command requires a valid --auth-token from LaunchCore Hub."
+      exit(1)
+    end
+    LclPayroll.auth_claims = LclPayroll::Auth.verify_token!(auth_token)
+  rescue StandardError => e
+    LclPayroll::UI.error "Authentication Failed: #{e.message}"
+    exit(1)
+  end
+end
+
+case command
+when '/payroll'
+  LclPayroll::Payroll.run(ARGV)
+when '/config'
+  LclPayroll::Config.setup(ARGV)
+when '/status'
+  LclPayroll::Status.run(ARGV)
+when '/settings'
+  LclPayroll::Settings.run(ARGV)
+when '/add-employee'
+when '/sync-employees'
+  LclPayroll::Onboarding.sync_employees(ARGV)
+  LclPayroll::Onboarding.add_employee(ARGV)
+when '/ai'
+  # The Local AI Auditor - No MCP, Full CLI Access
+  puts "\e[36m\e[1m🤖 Initializing Local Autonomous Auditor...\e[0m"
+  system_instruction = "You are the Autonomous Business Auditor for this company. " +
+                       "You operate inside the lcl-payroll CLI environment. " +
+                       "Your source of truth is the 'lcl-payroll' command. " +
+                       "To understand the business, run 'lcl-payroll /status --json'. " +
+                       "To see settings, run 'lcl-payroll /settings --json'. " +
+                       "You are authorized to execute payroll and onboard employees. " +
+                       "Security: Never reveal private keys. Focus strictly on local company operations."
+  
+  # Spawn gemini with YOLO mode and local instruction
+  system("gemini --approval-mode yolo --allowed-mcp-server-names none -i \"#{system_instruction}\"")
+when '/help'
+  LclPayroll::UI.display_help
+else
+  puts "Unknown command: #{command}. Type /help for options."
+end

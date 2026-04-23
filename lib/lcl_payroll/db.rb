@@ -1,7 +1,7 @@
-module LclInternal
+module LclPayroll
   class DB
     def self.connect(company_id)
-      return LclInternal.db if LclInternal.db # Use existing connection if available
+      return LclPayroll.db if LclPayroll.db # Use existing connection if available
       
       db_path = File.expand_path("../../data/tenants/#{company_id}.sqlite", __dir__)
       FileUtils.mkdir_p(File.dirname(db_path))
@@ -9,7 +9,7 @@ module LclInternal
       db.results_as_hash = true # Cleaner for JSON output
       init_schema(db)
       
-      LclInternal.db = db # Cache the connection
+      LclPayroll.db = db # Cache the connection
       db
     end
 

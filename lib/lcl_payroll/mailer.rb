@@ -1,6 +1,6 @@
 require 'mail'
 
-module LclInternal
+module LclPayroll
   class Mailer
     def self.dispatch(to, subject, body, attachment_path, company_name)
       begin
@@ -22,7 +22,7 @@ module LclInternal
         end
         return true
       rescue => e
-        LclInternal::UI.error("Mailer Failure: #{e.message}")
+        LclPayroll::UI.error("Mailer Failure: #{e.message}")
         return false
       end
     end

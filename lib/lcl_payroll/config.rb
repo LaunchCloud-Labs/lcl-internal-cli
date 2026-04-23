@@ -1,9 +1,9 @@
-module LclInternal
+module LclPayroll
   class Config
     def self.setup(args)
       company_id = args.shift || 'LCL'
-      db = LclInternal::DB.connect(company_id)
-      LclInternal::DB.init_schema(db)
+      db = LclPayroll::DB.connect(company_id)
+      LclPayroll::DB.init_schema(db)
       puts "Configured system for Company: #{company_id}"
     end
   end

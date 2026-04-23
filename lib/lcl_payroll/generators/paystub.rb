@@ -1,7 +1,7 @@
 require 'prawn/table'
 require 'prawn'
 
-module LclInternal
+module LclPayroll
   module Generators
     class Paystub
       def self.generate(company_name, employee_name, hours, amount, bonus, path)
